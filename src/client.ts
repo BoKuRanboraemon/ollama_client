@@ -72,7 +72,7 @@ export class OllamaClient {
   private baseUrl: string;
   private timeout: number;
 
-  constructor(baseUrl: string = OLLAMA_BASE_URL, timeoutMs: number = 60000) {
+  constructor(baseUrl: string = OLLAMA_BASE_URL, timeoutMs: number = 300000) {
     this.baseUrl = baseUrl.replace(/\/+$/, ""); // strip trailing slashes
     this.timeout = timeoutMs;
   }

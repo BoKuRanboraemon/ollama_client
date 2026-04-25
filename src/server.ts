@@ -122,19 +122,10 @@ async function startServer(): Promise<void> {
   });
   log("info", `Routing: code → ${MODEL_CODE}, chat → ${MODEL_CHAT}`);
 
-  // Initialize hybrid pipeline (if ANTHROPIC_API_KEY is set)
-  let pipeline: HybridPipeline | null = null;
-  if (process.env.ANTHROPIC_API_KEY) {
-    try {
-      const externalClient = new ExternalModelClient();
-      pipeline = new HybridPipeline(externalClient, client);
-      log("info", "🔗 Hybrid Pipeline enabled (Claude ↔ Local LLM)");
-    } catch (err) {
-      log("warn", `Hybrid Pipeline disabled: ${(err as Error).message}`);
-    }
-  } else {
-    log("info", "ℹ️  Hybrid Pipeline disabled (set ANTHROPIC_API_KEY to enable)");
-  }
+  // Initialize hybrid pipeline with local fallback support
+  const externalClient = new ExternalModelClient({}, client);
+  const pipeline = new HybridPipeline(externalClient, client);
+  log("info", "🔗 Hybrid Pipeline enabled (Cloud fallback to Local Brain)");
 
   // Create HTTP server
   const server = http.createServer(async (req, res) => {
@@ -207,13 +198,6 @@ async function startServer(): Promise<void> {
 
     // ── POST /api/pipeline ────────────────────────────────────────────────
     if (req.method === "POST" && req.url === "/api/pipeline") {
-      if (!pipeline) {
-        json(res, 503, {
-          error: "Hybrid Pipeline is not available. Set ANTHROPIC_API_KEY environment variable.",
-        } as ErrorResponse);
-        return;
-      }
-
       const start = Date.now();
       let body: { task?: string; localModel?: string; maxRetries?: number };
 

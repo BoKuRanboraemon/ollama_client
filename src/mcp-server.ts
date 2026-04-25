@@ -14,17 +14,9 @@ import { HybridPipeline } from "./pipeline.js";
 // クライアント群を初期化
 const ollamaClient = new OllamaClient();
 
-// ExternalModelClient と HybridPipeline は ANTHROPIC_API_KEY がある場合のみ初期化
-let externalClient: ExternalModelClient | null = null;
-let pipeline: HybridPipeline | null = null;
-
-try {
-  externalClient = new ExternalModelClient();
-  pipeline = new HybridPipeline(externalClient, ollamaClient);
-} catch (err) {
-  // 起動時のクラッシュを防ぐため、エラーをstderrに流すに留める
-  console.error("Warning: Hybrid Pipeline disabled (ANTHROPIC_API_KEY missing)");
-}
+// ExternalModelClient はローカルフォールバックを有効にして初期化
+const externalClient = new ExternalModelClient({}, ollamaClient);
+const pipeline = new HybridPipeline(externalClient, ollamaClient);
 
 const server = new Server(
   { name: "hybrid-llm-router", version: "1.0.0" },
